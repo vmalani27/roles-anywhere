@@ -16,7 +16,8 @@ Parameters:
     Description: Exact X.509 Subject CN allowed to assume the runner role.
   AllowedRepoArns:
     Type: CommaDelimitedList
-    Description: Exact ECR repository ARNs in ap-south-1 allowed for push/pull (e.g. arn:aws:ecr:ap-south-1:586177432842:repository/labops-app).
+    Default: arn:aws:ecr:ap-south-1:586177432842:repository/labops-*
+    Description: ECR repository ARN pattern(s) in ap-south-1 allowed for push/pull (defaults to labops-* as requested).
   AllowedSourceIp:
     Type: String
     Default: ""
