@@ -1,0 +1,179 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  IAM Roles Anywhere Trust Anchor (Vault pki_ra intermediate), Profile, and
+  least-privilege ECR runner IAM Role (labops-runner-ecr).
+
+Parameters:
+  TrustAnchorName:
+    Type: String
+    Default: labops-ra-int-anchor
+  TrustAnchorCertPem:
+    Type: String
+    Description: PEM contents of the Vault pki_ra intermediate CA certificate (NOT the root, NOT pki_identity).
+  RunnerCommonName:
+    Type: String
+    Default: runner-pi-01
+    Description: Exact X.509 Subject CN allowed to assume the runner role.
+  AllowedRepoArns:
+    Type: CommaDelimitedList
+    Description: Exact ECR repository ARNs in ap-south-1 allowed for push/pull (e.g. arn:aws:ecr:ap-south-1:586177432842:repository/labops-app).
+  AllowedSourceIp:
+    Type: String
+    Default: ""
+    Description: Optional static public egress IP/CIDR for a session policy SourceIp deny condition. Leave empty when using a dynamic home IP.
+  ProfileEnabled:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: Kill switch — set to false to immediately disable CreateSession for all runners using this profile.
+  SessionDurationSeconds:
+    Type: Number
+    Default: 900
+    MinValue: 900
+    MaxValue: 43200
+
+Conditions:
+  UseSourceIpDeny: !Not [!Equals [!Ref AllowedSourceIp, ""]]
+  IsProfileEnabled: !Equals [!Ref ProfileEnabled, "true"]
+
+Resources:
+  TrustAnchor:
+    Type: AWS::RolesAnywhere::TrustAnchor
+    Properties:
+      Name: !Ref TrustAnchorName
+      Enabled: true
+      Source:
+        SourceType: CERTIFICATE_BUNDLE
+        SourceData:
+          X509CertificateData: !Ref TrustAnchorCertPem
+
+  RunnerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: labops-runner-ecr
+      Description: Assumed by Raspberry Pi / simulator runner via IAM Roles Anywhere for scoped ECR push/pull.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowRolesAnywhereWithPinnedCN
+            Effect: Allow
+            Principal:
+              Service: rolesanywhere.amazonaws.com
+            Action:
+              - sts:AssumeRole
+              - sts:TagSession
+              - sts:SetSourceIdentity
+            Condition:
+              ArnEquals:
+                aws:SourceArn: !GetAtt TrustAnchor.TrustAnchorArn
+              StringEquals:
+                aws:PrincipalTag/x509Subject/CN: !Ref RunnerCommonName
+      Policies:
+        - PolicyName: labops-ecr-push-pull
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: EcrAuthToken
+                Effect: Allow
+                Action:
+                  - ecr:GetAuthorizationToken
+                Resource: "*"
+              - Sid: EcrScopedPushPull
+                Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:BatchGetImage
+                  - ecr:DescribeImages
+                  - ecr:InitiateLayerUpload
+                  - ecr:UploadLayerPart
+                  - ecr:CompleteLayerUpload
+                  - ecr:PutImage
+                Resource: !Ref AllowedRepoArns
+
+  RunnerProfile:
+    Type: AWS::RolesAnywhere::Profile
+    Properties:
+      Name: labops-runner-ecr-profile
+      Enabled: !If [IsProfileEnabled, true, false]
+      DurationSeconds: !Ref SessionDurationSeconds
+      RoleArns:
+        - !GetAtt RunnerRole.Arn
+      SessionPolicy: !If
+        - UseSourceIpDeny
+        - Fn::Sub:
+            - |
+              {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "EcrAuthToken",
+                    "Effect": "Allow",
+                    "Action": ["ecr:GetAuthorizationToken"],
+                    "Resource": "*"
+                  },
+                  {
+                    "Sid": "EcrScopedPushPull",
+                    "Effect": "Allow",
+                    "Action": [
+                      "ecr:BatchCheckLayerAvailability",
+                      "ecr:GetDownloadUrlForLayer",
+                      "ecr:BatchGetImage",
+                      "ecr:DescribeImages",
+                      "ecr:InitiateLayerUpload",
+                      "ecr:UploadLayerPart",
+                      "ecr:CompleteLayerUpload",
+                      "ecr:PutImage"
+                    ],
+                    "Resource": ${RepoJson}
+                  },
+                  {
+                    "Sid": "DenyUnexpectedSourceIp",
+                    "Effect": "Deny",
+                    "Action": "*",
+                    "Resource": "*",
+                    "Condition": {
+                      "NotIpAddress": { "aws:SourceIp": ["${AllowedSourceIp}"] },
+                      "BoolIfExists": { "aws:ViaAWSService": "false" }
+                    }
+                  }
+                ]
+              }
+            - RepoJson: !Join ["", ['["', !Join ['","', !Ref AllowedRepoArns], '"]']]
+        - Fn::Sub:
+            - |
+              {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "EcrAuthToken",
+                    "Effect": "Allow",
+                    "Action": ["ecr:GetAuthorizationToken"],
+                    "Resource": "*"
+                  },
+                  {
+                    "Sid": "EcrScopedPushPull",
+                    "Effect": "Allow",
+                    "Action": [
+                      "ecr:BatchCheckLayerAvailability",
+                      "ecr:GetDownloadUrlForLayer",
+                      "ecr:BatchGetImage",
+                      "ecr:DescribeImages",
+                      "ecr:InitiateLayerUpload",
+                      "ecr:UploadLayerPart",
+                      "ecr:CompleteLayerUpload",
+                      "ecr:PutImage"
+                    ],
+                    "Resource": ${RepoJson}
+                  }
+                ]
+              }
+            - RepoJson: !Join ["", ['["', !Join ['","', !Ref AllowedRepoArns], '"]']]
+
+Outputs:
+  TrustAnchorArn:
+    Value: !GetAtt TrustAnchor.TrustAnchorArn
+  ProfileArn:
+    Value: !GetAtt RunnerProfile.ProfileArn
+  RoleArn:
+    Value: !GetAtt RunnerRole.Arn
