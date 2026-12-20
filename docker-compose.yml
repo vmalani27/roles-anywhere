@@ -1,0 +1,50 @@
+services:
+  vault:
+    image: ${VAULT_IMAGE:-hashicorp/vault:1.18.3}
+    container_name: labops-vault
+    user: "100:1000"
+    cap_add:
+      - IPC_LOCK
+    command: ["vault", "server", "-config=/vault/config/vault.hcl"]
+    ports:
+      # Bind ONLY to the laptop's LAN IP — never 0.0.0.0
+      - "${LAN_IP:-10.69.44.134}:${VAULT_PORT:-8200}:8200"
+    volumes:
+      - ./.local/vault/config:/vault/config:ro
+      - ./.local/vault/data:/vault/data
+      - ./.local/vault/tls:/vault/tls:ro
+      - ./.local/vault/audit:/vault/audit
+    networks:
+      labops_net:
+        ipv4_address: ${SIM_VAULT_IP:-172.28.0.2}
+    restart: unless-stopped
+
+  simulator:
+    build:
+      context: .
+      dockerfile: docker/simulator/Dockerfile
+    container_name: labops-runner-sim
+    profiles: ["simulator"]
+    environment:
+      - VAULT_ADDR=https://${SIM_VAULT_IP:-172.28.0.2}:8200
+      - RUNNER_NAME=${RUNNER_NAME:-runner-pi-01}
+      - RA_REGION=${RA_REGION:-ap-south-1}
+      - ECR_REGION=${ECR_REGION:-ap-south-1}
+      - LEAF_TTL=${LEAF_TTL:-5m}
+    volumes:
+      - ./bin:/usr/local/bin/labops-host-bin:ro
+      - ./.local/sim:/var/lib/labops
+      - ./.local/vault/tls/ca.crt:/etc/labops/vault-ca.crt:ro
+      - ./.local/pki:/etc/labops/pki:ro
+    networks:
+      labops_net:
+        ipv4_address: ${SIM_RUNNER_IP:-172.28.0.10}
+    command: ["sleep", "infinity"]
+
+networks:
+  labops_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${SIM_SUBNET:-172.28.0.0/24}
+          gateway: ${SIM_GATEWAY:-172.28.0.1}
