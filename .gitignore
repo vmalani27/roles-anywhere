@@ -21,6 +21,9 @@ rolesanywhere-credential-helper/
 aws_signing_helper
 aws_signing_helper-*
 
+# Unredacted screenshots (commit only screenshots/redacted/)
+screenshots/*.png
+
 # OS / Editor
 .DS_Store
 *.swp

@@ -73,8 +73,8 @@ fi
 echo "Writing operator policy..."
 vexec_root policy write operator - <<'EOF'
 # Operator policy for bootstrapping PKI, cert-auth roles, and runner policies.
-path "sys/mounts*"          { capabilities = ["create", "read", "update", "delete", "list"] }
-path "sys/auth*"            { capabilities = ["create", "read", "update", "delete", "list"] }
+path "sys/mounts*"          { capabilities = ["create", "read", "update", "delete", "list", "sudo"] }
+path "sys/auth*"            { capabilities = ["create", "read", "update", "delete", "list", "sudo"] }
 path "sys/policies/acl/*"   { capabilities = ["create", "read", "update", "delete", "list"] }
 path "auth/cert/*"          { capabilities = ["create", "read", "update", "delete", "list"] }
 path "pki_root/*"           { capabilities = ["create", "read", "update", "delete", "list"] }
@@ -83,7 +83,7 @@ path "pki_ra/*"             { capabilities = ["create", "read", "update", "delet
 EOF
 
 echo "Creating operator token (saving to $OP_TOKEN_FILE)..."
-OP_TOKEN=$(vexec_root token create -policy=operator -period=24h -format=json | jq -r '.auth.client_token')
+OP_TOKEN=$(vexec_root token create -orphan -policy=operator -period=24h -format=json | jq -r '.auth.client_token')
 printf '%s' "$OP_TOKEN" > "$OP_TOKEN_FILE"
 chmod 600 "$OP_TOKEN_FILE"
 

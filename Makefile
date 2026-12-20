@@ -43,7 +43,7 @@ approve:
 	./scripts/approve-runner.sh \
 		--csr "$(CSR)" \
 		--fingerprint "$(FINGERPRINT)" \
-		--runner "$(RUNNER_NAME)" \
+		--runner "$(or $(RUNNER),$(RUNNER_NAME))" \
 		--ip "$(or $(IP),$(SIM_RUNNER_IP))" \
 		--leaf-ttl "$(LEAF_TTL)" \
 		--token-ttl "$(TOKEN_TTL)"

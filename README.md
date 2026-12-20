@@ -24,7 +24,7 @@ flowchart LR
         Runner -. "sudo labops-ecr-login" .-> Broker
     end
 
-    subgraph AWS["AWS Account 586177432842"]
+    subgraph AWS["AWS Account 111111111111"]
         TA["Trust Anchor (pki_ra intermediate)"]
         Prof["Profile (900s + inline session policy)"]
         Role["IAM Role labops-runner-ecr"]

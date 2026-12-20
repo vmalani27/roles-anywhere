@@ -47,7 +47,7 @@ if ! vexec list -format=json pki_root/issuers >/dev/null 2>&1; then
         issuing_certificates="https://vault:8200/v1/pki_root/ca" \
         crl_distribution_points="https://vault:8200/v1/pki_root/crl" >/dev/null
 fi
-vexec read -field=certificate pki_root/issuer/default/pem > "$PKI_OUT/pki_root_ca.pem"
+vexec read -field=certificate pki_root/issuer/default > "$PKI_OUT/pki_root_ca.pem"
 
 sign_intermediate() {
     local mount="$1"
@@ -73,7 +73,7 @@ sign_intermediate() {
             issuing_certificates="https://vault:8200/v1/${mount}/ca" \
             crl_distribution_points="https://vault:8200/v1/${mount}/crl" >/dev/null
     fi
-    vexec read -field=certificate "${mount}/issuer/default/pem" > "$out_pem"
+    vexec read -field=certificate "${mount}/issuer/default" > "$out_pem"
 }
 
 echo "2. Configuring pki_identity (labops-identity-int)..."

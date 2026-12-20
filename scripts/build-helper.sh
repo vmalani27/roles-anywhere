@@ -60,7 +60,7 @@ docker run --rm \
             apt-get update -qq && apt-get install -y -qq gcc-aarch64-linux-gnu >/dev/null
             export CC=aarch64-linux-gnu-gcc
         fi
-        go build -trimpath -o /out/aws_signing_helper-${TARGET_ARCH} .
+        go build -buildvcs=false -trimpath -o /out/aws_signing_helper-${TARGET_ARCH} .
     "
 
 if [ "$TARGET_ARCH" = "amd64" ]; then

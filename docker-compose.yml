@@ -5,7 +5,8 @@ services:
     user: "100:1000"
     cap_add:
       - IPC_LOCK
-    command: ["vault", "server", "-config=/vault/config/vault.hcl"]
+    entrypoint: ["vault"]
+    command: ["server", "-config=/vault/config/vault.hcl"]
     ports:
       # Bind ONLY to the laptop's LAN IP — never 0.0.0.0
       - "${LAN_IP:-10.69.44.134}:${VAULT_PORT:-8200}:8200"

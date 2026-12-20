@@ -55,12 +55,12 @@ docker compose exec -T simulator \
     env VAULT_ADDR="$SIM_VAULT_ADDR" RUNNER_NAME="$RUNNER_NAME" \
     labops-renew-leaf >/dev/null
 docker compose exec -T simulator \
-    openssl verify -CAfile /etc/labops/pki/pki_ra_ca.pem /run/labops/ra.crt >/dev/null \
+    openssl verify -partial_chain -CAfile /etc/labops/pki/pki_ra_ca.pem /run/labops/ra.crt >/dev/null \
     || fail "Leaf cert failed validation against pki_ra CA"
 pass "Leaf cert validates against pki_ra CA"
 
 if docker compose exec -T simulator \
-    openssl verify -CAfile /etc/labops/pki/pki_identity_ca.pem /run/labops/ra.crt >/dev/null 2>&1; then
+    openssl verify -partial_chain -CAfile /etc/labops/pki/pki_identity_ca.pem /run/labops/ra.crt >/dev/null 2>&1; then
     fail "Leaf cert unexpectedly validated against pki_identity CA"
 fi
 pass "Leaf cert fails validation against pki_identity CA"

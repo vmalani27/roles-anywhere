@@ -10,13 +10,13 @@ Parameters:
   TrustAnchorCertPem:
     Type: String
     Description: PEM contents of the Vault pki_ra intermediate CA certificate (NOT the root, NOT pki_identity).
-  RunnerCommonName:
-    Type: String
-    Default: runner-pi-01
-    Description: Exact X.509 Subject CN allowed to assume the runner role.
+  RunnerCommonNames:
+    Type: CommaDelimitedList
+    Default: runner-pi-01,node1
+    Description: Exact X.509 Subject CNs allowed to assume the runner role (Docker simulator and Raspberry Pi).
   AllowedRepoArns:
     Type: CommaDelimitedList
-    Default: arn:aws:ecr:ap-south-1:586177432842:repository/labops-*
+    Default: arn:aws:ecr:ap-south-1:111111111111:repository/labops-*
     Description: ECR repository ARN pattern(s) in ap-south-1 allowed for push/pull (defaults to labops-* as requested).
   AllowedSourceIp:
     Type: String
@@ -68,7 +68,7 @@ Resources:
               ArnEquals:
                 aws:SourceArn: !GetAtt TrustAnchor.TrustAnchorArn
               StringEquals:
-                aws:PrincipalTag/x509Subject/CN: !Ref RunnerCommonName
+                aws:PrincipalTag/x509Subject/CN: !Ref RunnerCommonNames
       Policies:
         - PolicyName: labops-ecr-push-pull
           PolicyDocument:

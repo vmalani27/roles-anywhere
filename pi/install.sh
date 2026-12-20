@@ -52,6 +52,7 @@ EnvironmentFile=/etc/labops/runner.env
 ExecStart=/usr/local/bin/labops-renew-leaf
 RuntimeDirectory=labops
 RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
 EOF
 
 cat > /etc/systemd/system/labops-renew.timer <<'EOF'
