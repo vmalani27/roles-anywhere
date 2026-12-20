@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Fail commit if any staged file contains a PEM private key header.
+if git diff --cached --name-only --diff-filter=ACM | while IFS= read -r file; do
+    [ -f "$file" ] || continue
+    if grep -qE 'BEGIN ([A-Z0-9 ]+ )?PRIVATE KEY' "$file"; then
+        echo "ERROR: Private key material detected in staged file: $file" >&2
+        exit 1
+    fi
+done; then
+    exit 0
+else
+    exit 1
+fi

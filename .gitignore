@@ -1,0 +1,27 @@
+# Local runtime state, secrets, Vault data, unseal keys, tokens
+.local/
+.env
+*.local
+
+# Private keys and sensitive certificates/CSRs
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.csr
+!tests/fixtures/*.pub
+
+# Built binaries and vendored upstream repos
+bin/
+dist/
+build/
+vendor/
+rolesanywhere-credential-helper/
+aws_signing_helper
+aws_signing_helper-*
+
+# OS / Editor
+.DS_Store
+*.swp
+*~
