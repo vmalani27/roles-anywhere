@@ -53,8 +53,9 @@ docker run --rm \
     -e GOARCH="$TARGET_ARCH" \
     -e CGO_ENABLED=1 \
     "$GO_IMAGE" \
-    bash -lc "
+    bash -c "
         set -euo pipefail
+        export PATH=/usr/local/go/bin:\$PATH
         if [ '${TARGET_ARCH}' = 'arm64' ] && [ \"\$(dpkg --print-architecture)\" != 'arm64' ]; then
             apt-get update -qq && apt-get install -y -qq gcc-aarch64-linux-gnu >/dev/null
             export CC=aarch64-linux-gnu-gcc
