@@ -6,7 +6,7 @@ set -euo pipefail
 TARGET_ARCH="${1:-amd64}"
 HELPER_REPO="${HELPER_REPO:-https://github.com/aws/rolesanywhere-credential-helper.git}"
 SRC_DIR=".local/src/rolesanywhere-credential-helper"
-GO_IMAGE="golang:1.23-bookworm"
+GO_IMAGE="${GO_IMAGE:-golang:bookworm}"
 OUT_BIN="bin/aws_signing_helper-${TARGET_ARCH}"
 
 mkdir -p ".local/src" "bin"
